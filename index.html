@@ -12,7 +12,10 @@
   <div class="app-container">
     <!-- Encabezado superior -->
     <header class="app-header">
-      <h1>Mi Predicación</h1>
+      <div>
+        <h1>Mi Predicación</h1>
+        <span id="header-greeting" class="header-greeting"></span>
+      </div>
       <span id="status-badge" class="badge badge-offline">Sin conexión (Offline)</span>
     </header>
 
@@ -23,7 +26,7 @@
         <span id="timer-month-total" class="month-sub">Total este mes: 0h 00m</span>
       </div>
 
-      <!-- Tarjeta de motivación diaria (se muestra al guardar una jornada) -->
+      <!-- Tarjeta de motivación diaria -->
       <div id="daily-message-card" class="message-card message-warm hidden">
         <div class="message-title">✨ ¡Excelente jornada hoy!</div>
         <div id="daily-message-body" class="message-body"></div>
@@ -49,7 +52,7 @@
       <div class="last-record-card" id="last-record-card">
         <div>
           <div class="last-record-title">Último registro</div>
-          <div id="last-record-text" class="last-record-sub">Aún no hay registros este mes</div>
+          <div id="last-record-text" class="last-record-sub">Aún no hay registros guardados</div>
         </div>
         <span class="chevron">›</span>
       </div>
@@ -102,6 +105,12 @@
       <h2 class="section-heading">Ajustes y Respaldo</h2>
 
       <div class="card-block">
+        <label for="input-user-name-settings" class="field-label">Tu nombre</label>
+        <input id="input-user-name-settings" type="text" class="input-field" placeholder="Ej. Carlos Pérez" />
+        <button id="btn-save-name-settings" class="btn-primary" type="button">Guardar nombre</button>
+      </div>
+
+      <div class="card-block">
         <label for="input-monthly-goal" class="field-label">Meta mensual (horas)</label>
         <input id="input-monthly-goal" type="number" min="1" max="200" step="1" class="input-field" value="15" />
         <button id="btn-save-goal" class="btn-primary" type="button">Guardar meta</button>
@@ -127,11 +136,42 @@
       </div>
     </main>
 
-    <!-- MODAL: REGISTRO MANUAL -->
+    <!-- MODAL 1: BIENVENIDA (PEDIR NOMBRE LA PRIMERA VEZ) -->
+    <div id="welcome-modal" class="modal-overlay hidden">
+      <div class="modal-content modal-center">
+        <h3 class="modal-title-center">¡Bienvenido!</h3>
+        <p class="helper-text text-center" style="margin-bottom: 14px;">
+          ¿Cómo te llamas? Usaremos tu nombre para personalizar tus mensajes y tu informe mensual.
+        </p>
+        <form id="welcome-form">
+          <div class="form-group">
+            <input id="welcome-name-input" type="text" class="input-field" placeholder="Escribe tu nombre" required />
+          </div>
+          <button type="submit" class="btn-primary">Comenzar</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 2: CONFIRMACIÓN AL DETENER (EVITA TOQUES ACCIDENTALES) -->
+    <div id="stop-confirm-modal" class="modal-overlay hidden">
+      <div class="modal-content modal-center">
+        <h3 class="modal-title-center">¿Terminar predicación?</h3>
+        <p id="stop-confirm-text" class="helper-text text-center" style="margin-bottom: 16px;">
+          Llevas 0h 00m en curso.
+        </p>
+        <div class="btn-group-vertical">
+          <button id="btn-continue-timer" class="btn-primary" type="button">Seguir predicando</button>
+          <button id="btn-confirm-stop" class="btn-outline" type="button">Guardar y terminar</button>
+          <button id="btn-discard-timer" class="btn-danger-outline" type="button">Descartar sesión</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 3: REGISTRO MANUAL Y EDICIÓN -->
     <div id="manual-modal" class="modal-overlay hidden">
       <div class="modal-content">
         <div class="modal-header">
-          <h3>Agregar Tiempo Manual</h3>
+          <h3 id="manual-modal-title">Agregar Tiempo Manual</h3>
           <button id="btn-close-manual" class="btn-close" type="button" aria-label="Cerrar">×</button>
         </div>
 
@@ -159,7 +199,7 @@
             <textarea id="manual-note" rows="3" class="input-field" placeholder="Ej. Predicación pública en el parque, 2 revistas"></textarea>
           </div>
 
-          <button type="submit" class="btn-primary">Guardar Registro</button>
+          <button id="btn-submit-manual" type="submit" class="btn-primary">Guardar Registro</button>
         </form>
       </div>
     </div>

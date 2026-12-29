@@ -1,6 +1,7 @@
 const STORAGE_KEY = 'predicacion_records_v1';
 const ACTIVE_SESSION_KEY = 'predicacion_active_start_v1';
 const GOAL_KEY = 'predicacion_goal_hours_v1';
+const USER_NAME_KEY = 'predicacion_user_name_v1';
 
 const MONTHS_ES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -13,13 +14,16 @@ const DAYS_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 let records = loadRecords();
 let activeStart = loadActiveStart();
 let monthlyGoalHours = loadGoal();
+let userName = localStorage.getItem(USER_NAME_KEY) || '';
+let editingRecordId = null;
 let timerInterval = null;
 
 const nowInit = new Date();
 let selectedYear = nowInit.getFullYear();
-let selectedMonth = nowInit.getMonth(); // 0 - 11
+let selectedMonth = nowInit.getMonth();
 
 // Elementos del DOM
+const headerGreeting = document.getElementById('header-greeting');
 const statusBadge = document.getElementById('status-badge');
 const btnTimerToggle = document.getElementById('btn-timer-toggle');
 const timerIcon = document.getElementById('timer-icon');
@@ -44,7 +48,16 @@ const monthlyMessageCard = document.getElementById('monthly-message-card');
 const monthlyMessageTitle = document.getElementById('monthly-message-title');
 const monthlyMessageBody = document.getElementById('monthly-message-body');
 
+const welcomeModal = document.getElementById('welcome-modal');
+const welcomeForm = document.getElementById('welcome-form');
+const welcomeNameInput = document.getElementById('welcome-name-input');
+
+const stopConfirmModal = document.getElementById('stop-confirm-modal');
+const stopConfirmText = document.getElementById('stop-confirm-text');
+
 const manualModal = document.getElementById('manual-modal');
+const manualModalTitle = document.getElementById('manual-modal-title');
+const btnSubmitManual = document.getElementById('btn-submit-manual');
 const manualForm = document.getElementById('manual-form');
 const manualDate = document.getElementById('manual-date');
 const manualStart = document.getElementById('manual-start');
@@ -52,6 +65,7 @@ const manualEnd = document.getElementById('manual-end');
 const manualNote = document.getElementById('manual-note');
 const manualDurationPreview = document.getElementById('manual-duration-preview');
 
+const inputUserNameSettings = document.getElementById('input-user-name-settings');
 const inputMonthlyGoal = document.getElementById('input-monthly-goal');
 const toastEl = document.getElementById('toast');
 
@@ -62,6 +76,13 @@ window.addEventListener('online', updateOnlineStatus);
 window.addEventListener('offline', updateOnlineStatus);
 
 inputMonthlyGoal.value = monthlyGoalHours;
+inputUserNameSettings.value = userName;
+updateGreetingUI();
+
+if (!userName) {
+  welcomeModal.classList.remove('hidden');
+}
+
 updateTimerUI();
 renderAll();
 
@@ -81,6 +102,36 @@ function updateOnlineStatus() {
     statusBadge.className = 'badge badge-offline';
   }
 }
+
+function updateGreetingUI() {
+  headerGreeting.textContent = userName ? `Hola, ${userName}` : '';
+}
+
+// ---- Nombre de usuario ----
+welcomeForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const val = welcomeNameInput.value.trim();
+  if (!val) return;
+  userName = val;
+  localStorage.setItem(USER_NAME_KEY, userName);
+  inputUserNameSettings.value = userName;
+  updateGreetingUI();
+  welcomeModal.classList.add('hidden');
+  renderAll();
+});
+
+document.getElementById('btn-save-name-settings').addEventListener('click', () => {
+  const val = inputUserNameSettings.value.trim();
+  if (!val) {
+    showToast('Escribe un nombre válido');
+    return;
+  }
+  userName = val;
+  localStorage.setItem(USER_NAME_KEY, userName);
+  updateGreetingUI();
+  renderAll();
+  showToast('Nombre actualizado');
+});
 
 // ---- Almacenamiento ----
 function loadRecords() {
@@ -113,17 +164,12 @@ function loadGoal() {
   return val > 0 ? val : 15;
 }
 
-// ---- Navegación entre pestañas ----
+// ---- Navegación ----
 document.querySelectorAll('.nav-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const target = btn.dataset.target;
-    switchView(target);
-  });
+  btn.addEventListener('click', () => switchView(btn.dataset.target));
 });
 
-lastRecordCard.addEventListener('click', () => {
-  switchView('view-history');
-});
+lastRecordCard.addEventListener('click', () => switchView('view-history'));
 
 function switchView(viewId) {
   document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
@@ -136,7 +182,7 @@ function switchView(viewId) {
   renderAll();
 }
 
-// ---- Cronómetro (a prueba de bloqueos con Date.now()) ----
+// ---- Cronómetro con confirmación anti-error ----
 btnTimerToggle.addEventListener('click', () => {
   if (!activeStart) {
     activeStart = Date.now();
@@ -145,31 +191,57 @@ btnTimerToggle.addEventListener('click', () => {
     updateTimerUI();
     showToast('Cronómetro iniciado');
   } else {
-    const endTs = Date.now();
-    const durationMin = Math.max(1, Math.round((endTs - activeStart) / 60000));
-    const startObj = new Date(activeStart);
-    const endObj = new Date(endTs);
+    const durationMin = Math.max(1, Math.round((Date.now() - activeStart) / 60000));
+    stopConfirmText.textContent = `Iniciaste a las ${formatTimeHM(new Date(activeStart))} (${formatDuration(durationMin)}). ¿Qué deseas hacer?`;
+    stopConfirmModal.classList.remove('hidden');
+  }
+});
 
-    const newRecord = {
-      id: 'rec_' + Date.now(),
-      date: formatDateISO(startObj),
-      startTime: formatTimeHM(startObj),
-      endTime: formatTimeHM(endObj),
-      durationMinutes: durationMin,
-      note: ''
-    };
+// Opción 1: Seguir predicando (si lo presionó por error)
+document.getElementById('btn-continue-timer').addEventListener('click', () => {
+  stopConfirmModal.classList.add('hidden');
+  showToast('El cronómetro sigue corriendo');
+});
 
-    records.push(newRecord);
-    saveRecords();
+// Opción 2: Guardar y terminar
+document.getElementById('btn-confirm-stop').addEventListener('click', () => {
+  const endTs = Date.now();
+  const durationMin = Math.max(1, Math.round((endTs - activeStart) / 60000));
+  const startObj = new Date(activeStart);
+  const endObj = new Date(endTs);
 
+  const newRecord = {
+    id: 'rec_' + Date.now(),
+    date: formatDateISO(startObj),
+    startTime: formatTimeHM(startObj),
+    endTime: formatTimeHM(endObj),
+    durationMinutes: durationMin,
+    note: ''
+  };
+
+  records.push(newRecord);
+  saveRecords();
+
+  activeStart = null;
+  saveActiveStart(null);
+  stopConfirmModal.classList.add('hidden');
+  updateTimerUI();
+  renderAll();
+
+  const namePrefix = userName ? `${userName}, ` : '';
+  dailyMessageBody.textContent = `${namePrefix}tiempo guardado: ${formatDuration(durationMin)} (${newRecord.startTime} - ${newRecord.endTime}). ¡Cada minuto cuenta!`;
+  dailyMessageCard.classList.remove('hidden');
+  showToast('Jornada guardada');
+});
+
+// Opción 3: Descartar sesión
+document.getElementById('btn-discard-timer').addEventListener('click', () => {
+  if (confirm('¿Seguro que deseas descartar esta sesión sin guardarla?')) {
     activeStart = null;
     saveActiveStart(null);
+    stopConfirmModal.classList.add('hidden');
     updateTimerUI();
-    renderAll();
-
-    dailyMessageBody.textContent = `Tiempo guardado: ${formatDuration(durationMin)} (${newRecord.startTime} - ${newRecord.endTime}). ¡Cada minuto cuenta!`;
-    dailyMessageCard.classList.remove('hidden');
-    showToast('Jornada guardada');
+    showToast('Sesión descartada');
   }
 });
 
@@ -204,8 +276,12 @@ function updateTimerUI() {
   }
 }
 
-// ---- Modal de Registro Manual ----
+// ---- Modal de Registro Manual y Edición ----
 document.getElementById('btn-open-manual').addEventListener('click', () => {
+  editingRecordId = null;
+  manualModalTitle.textContent = 'Agregar Tiempo Manual';
+  btnSubmitManual.textContent = 'Guardar Registro';
+
   const today = new Date();
   manualDate.value = formatDateISO(today);
   manualStart.value = '08:30';
@@ -215,8 +291,25 @@ document.getElementById('btn-open-manual').addEventListener('click', () => {
   manualModal.classList.remove('hidden');
 });
 
+function openEditModal(recordId) {
+  const rec = records.find((r) => r.id === recordId);
+  if (!rec) return;
+
+  editingRecordId = recordId;
+  manualModalTitle.textContent = 'Editar Registro';
+  btnSubmitManual.textContent = 'Guardar Cambios';
+
+  manualDate.value = rec.date;
+  manualStart.value = rec.startTime;
+  manualEnd.value = rec.endTime;
+  manualNote.value = rec.note || '';
+  updateManualDurationPreview();
+  manualModal.classList.remove('hidden');
+}
+
 document.getElementById('btn-close-manual').addEventListener('click', () => {
   manualModal.classList.add('hidden');
+  editingRecordId = null;
 });
 
 manualStart.addEventListener('change', updateManualDurationPreview);
@@ -239,27 +332,40 @@ manualForm.addEventListener('submit', (e) => {
     return;
   }
 
-  const newRecord = {
-    id: 'rec_' + Date.now(),
-    date: manualDate.value,
-    startTime: manualStart.value,
-    endTime: manualEnd.value,
-    durationMinutes: mins,
-    note: manualNote.value.trim()
-  };
+  if (editingRecordId) {
+    const idx = records.findIndex((r) => r.id === editingRecordId);
+    if (idx !== -1) {
+      records[idx] = {
+        ...records[idx],
+        date: manualDate.value,
+        startTime: manualStart.value,
+        endTime: manualEnd.value,
+        durationMinutes: mins,
+        note: manualNote.value.trim()
+      };
+      showToast('Registro actualizado');
+    }
+    editingRecordId = null;
+  } else {
+    records.push({
+      id: 'rec_' + Date.now(),
+      date: manualDate.value,
+      startTime: manualStart.value,
+      endTime: manualEnd.value,
+      durationMinutes: mins,
+      note: manualNote.value.trim()
+    });
+    dailyMessageBody.textContent = `Registro manual guardado: ${formatDuration(mins)}. ¡Cada minuto cuenta!`;
+    dailyMessageCard.classList.remove('hidden');
+    showToast('Registro guardado');
+  }
 
-  records.push(newRecord);
   saveRecords();
   manualModal.classList.add('hidden');
-
-  dailyMessageBody.textContent = `Registro manual guardado: ${formatDuration(mins)}. ¡Cada minuto cuenta!`;
-  dailyMessageCard.classList.remove('hidden');
-
   renderAll();
-  showToast('Registro guardado');
 });
 
-// ---- Navegación de meses en Historial ----
+// ---- Navegación de meses ----
 document.getElementById('btn-prev-month').addEventListener('click', () => {
   selectedMonth--;
   if (selectedMonth < 0) {
@@ -278,7 +384,7 @@ document.getElementById('btn-next-month').addEventListener('click', () => {
   renderHistory();
 });
 
-// ---- Renderizado general ----
+// ---- Renderizado ----
 function renderAll() {
   renderTimerSummary();
   renderHistory();
@@ -339,9 +445,16 @@ function renderHistory() {
         <div class="record-time">${r.startTime} - ${r.endTime} • <strong>${formatDuration(r.durationMinutes)}</strong></div>
         ${r.note ? `<div class="record-note">${escapeHtml(r.note)}</div>` : ''}
       </div>
-      <button class="btn-delete" data-id="${r.id}" type="button" aria-label="Eliminar">🗑</button>
+      <div class="record-actions">
+        <button class="btn-icon-action btn-edit" data-id="${r.id}" type="button" aria-label="Editar">✏️</button>
+        <button class="btn-icon-action btn-delete" data-id="${r.id}" type="button" aria-label="Eliminar">🗑</button>
+      </div>
     </div>
   `).join('');
+
+  recordsList.querySelectorAll('.btn-edit').forEach((btn) => {
+    btn.addEventListener('click', () => openEditModal(btn.dataset.id));
+  });
 
   recordsList.querySelectorAll('.btn-delete').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -355,7 +468,6 @@ function renderHistory() {
   });
 }
 
-// Lógica de mensajes emotivos y respetuosos
 function renderMonthlyMessage(year, month, currentMin, uniqueDays) {
   if (currentMin === 0) {
     monthlyMessageCard.classList.add('hidden');
@@ -364,18 +476,18 @@ function renderMonthlyMessage(year, month, currentMin, uniqueDays) {
 
   const prevMonth = month === 0 ? 11 : month - 1;
   const prevYear = month === 0 ? year - 1 : year;
-  const prevRecords = getRecordsForMonth(prevYear, prevMonth);
-  const prevMin = getTotalMinutes(prevRecords);
+  const prevMin = getTotalMinutes(getRecordsForMonth(prevYear, prevMonth));
 
   const now = new Date();
   const isCurrentMonth = year === now.getFullYear() && month === now.getMonth();
   const isNearEndOfMonth = now.getDate() >= 28;
+  const nameSuffix = userName ? `, ${userName}` : '';
 
   monthlyMessageCard.className = 'message-card';
 
   if (prevMin === 0) {
     monthlyMessageCard.classList.add('message-encourage');
-    monthlyMessageTitle.textContent = '🌱 ¡Buen comienzo!';
+    monthlyMessageTitle.textContent = `🌱 ¡Buen comienzo${nameSuffix}!`;
     monthlyMessageBody.textContent = `Llevas ${formatDuration(currentMin)} en ${uniqueDays} día(s) registrado(s). Todo esfuerzo sincero cuenta mucho.`;
     return;
   }
@@ -383,17 +495,17 @@ function renderMonthlyMessage(year, month, currentMin, uniqueDays) {
   if (currentMin >= prevMin) {
     const diff = currentMin - prevMin;
     monthlyMessageCard.classList.add('message-celebrate');
-    monthlyMessageTitle.textContent = '🎉 ¡Felicidades!';
+    monthlyMessageTitle.textContent = `🎉 ¡Felicidades${nameSuffix}!`;
     monthlyMessageBody.textContent = diff > 0
       ? `Este mes sumaste ${formatDuration(currentMin)} (+${formatDuration(diff)} respecto al mes pasado). ¡Gracias por tu dedicación constante!`
       : `Igualaste tu marca del mes pasado con ${formatDuration(currentMin)}. ¡Excelente constancia!`;
   } else if (!isCurrentMonth || isNearEndOfMonth) {
     monthlyMessageCard.classList.add('message-encourage');
-    monthlyMessageTitle.textContent = '💙 Cada esfuerzo cuenta';
+    monthlyMessageTitle.textContent = `💙 Cada esfuerzo cuenta${nameSuffix}`;
     monthlyMessageBody.textContent = `Mes cerrado con ${formatDuration(currentMin)}. Cada circunstancia es diferente y todo esfuerzo sincero vale mucho. ¡Mucho ánimo para el próximo mes!`;
   } else {
     monthlyMessageCard.classList.add('message-encourage');
-    monthlyMessageTitle.textContent = '✨ ¡Vas muy bien!';
+    monthlyMessageTitle.textContent = `✨ ¡Vas muy bien${nameSuffix}!`;
     monthlyMessageBody.textContent = `Has salido ${uniqueDays} día(s) este mes y sumas ${formatDuration(currentMin)}. La constancia es lo que más cuenta.`;
   }
 }
@@ -403,8 +515,10 @@ document.getElementById('btn-copy-whatsapp').addEventListener('click', () => {
   const monthRecords = getRecordsForMonth(selectedYear, selectedMonth);
   const totalMin = getTotalMinutes(monthRecords);
   const uniqueDays = new Set(monthRecords.map((r) => r.date)).size;
+  const headerName = userName ? `Publicador: ${userName}\n` : '';
 
   const text = `Informe de predicación - ${MONTHS_ES[selectedMonth]} ${selectedYear}\n` +
+    headerName +
     `• Total: ${formatDuration(totalMin)}\n` +
     `• Días predicados: ${uniqueDays}\n` +
     `• Sesiones: ${monthRecords.length}`;
@@ -440,7 +554,7 @@ document.getElementById('btn-save-goal').addEventListener('click', () => {
 });
 
 document.getElementById('btn-export-json').addEventListener('click', () => {
-  const data = JSON.stringify({ records, monthlyGoalHours }, null, 2);
+  const data = JSON.stringify({ userName, records, monthlyGoalHours }, null, 2);
   const blob = new Blob([data], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -461,6 +575,12 @@ document.getElementById('input-import-json').addEventListener('change', (e) => {
       if (Array.isArray(parsed.records)) {
         records = parsed.records;
         saveRecords();
+        if (parsed.userName) {
+          userName = parsed.userName;
+          localStorage.setItem(USER_NAME_KEY, userName);
+          inputUserNameSettings.value = userName;
+          updateGreetingUI();
+        }
         if (parsed.monthlyGoalHours) {
           monthlyGoalHours = Number(parsed.monthlyGoalHours);
           localStorage.setItem(GOAL_KEY, String(monthlyGoalHours));

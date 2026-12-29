@@ -39,12 +39,11 @@ body {
   padding-bottom: 76px;
 }
 
-/* Header */
 .app-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 18px;
+  padding: 14px 18px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   position: sticky;
@@ -53,8 +52,14 @@ body {
 }
 
 .app-header h1 {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 700;
+}
+
+.header-greeting {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
 }
 
 .badge {
@@ -74,7 +79,6 @@ body {
   color: var(--primary);
 }
 
-/* Views */
 .view {
   display: none;
   padding: 16px;
@@ -89,7 +93,6 @@ body {
   display: none !important;
 }
 
-/* Month bar in timer */
 .month-bar {
   background: var(--primary-soft);
   border-radius: var(--radius);
@@ -110,7 +113,6 @@ body {
   color: var(--muted);
 }
 
-/* Message cards */
 .message-card {
   border-radius: var(--radius);
   padding: 14px 16px;
@@ -147,7 +149,6 @@ body {
   font-size: 0.88rem;
 }
 
-/* Timer */
 .timer-section {
   display: flex;
   flex-direction: column;
@@ -221,7 +222,6 @@ body {
   background: var(--danger);
 }
 
-/* Last record card */
 .last-record-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -249,7 +249,6 @@ body {
   color: var(--muted);
 }
 
-/* Buttons */
 .btn-primary {
   width: 100%;
   padding: 13px 16px;
@@ -305,7 +304,6 @@ body {
   gap: 10px;
 }
 
-/* History View */
 .history-month-nav {
   display: flex;
   justify-content: space-between;
@@ -371,7 +369,6 @@ body {
   color: var(--muted);
 }
 
-/* Records list */
 .records-list {
   display: flex;
   flex-direction: column;
@@ -405,13 +402,24 @@ body {
   margin-top: 3px;
 }
 
-.btn-delete {
+.record-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-icon-action {
   background: transparent;
   border: none;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   color: var(--muted);
-  padding: 6px 8px;
+  padding: 6px 7px;
   cursor: pointer;
+  border-radius: 8px;
+}
+
+.btn-icon-action:active {
+  background: var(--primary-soft);
 }
 
 .empty-state {
@@ -424,7 +432,6 @@ body {
   font-size: 0.9rem;
 }
 
-/* Settings */
 .section-heading {
   font-size: 1.1rem;
   margin-bottom: 14px;
@@ -451,6 +458,10 @@ body {
   color: var(--muted);
 }
 
+.text-center {
+  text-align: center;
+}
+
 .input-field {
   width: 100%;
   padding: 11px 12px;
@@ -461,7 +472,6 @@ body {
   color: var(--text);
 }
 
-/* Modal */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -478,6 +488,18 @@ body {
   background: var(--surface);
   border-radius: 20px 20px 0 0;
   padding: 18px 18px 26px;
+}
+
+.modal-center {
+  margin: auto 16px;
+  border-radius: 20px;
+  max-width: 380px;
+}
+
+.modal-title-center {
+  text-align: center;
+  font-size: 1.1rem;
+  margin-bottom: 6px;
 }
 
 .modal-header {
@@ -515,7 +537,6 @@ body {
   margin-bottom: 12px;
 }
 
-/* Toast */
 .toast {
   position: fixed;
   bottom: 84px;
@@ -530,7 +551,6 @@ body {
   white-space: nowrap;
 }
 
-/* Bottom Navigation */
 .bottom-nav {
   position: fixed;
   bottom: 0;
