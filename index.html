@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mi Predicación</title>
+  <meta name="theme-color" content="#2c7a8c" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- Encabezado superior -->
+    <header class="app-header">
+      <h1>Mi Predicación</h1>
+      <span id="status-badge" class="badge badge-offline">Sin conexión (Offline)</span>
+    </header>
+
+    <!-- VISTA 1: CRONÓMETRO -->
+    <main id="view-timer" class="view active">
+      <div class="month-bar">
+        <span id="timer-month-label" class="month-title">Diciembre 2026</span>
+        <span id="timer-month-total" class="month-sub">Total este mes: 0h 00m</span>
+      </div>
+
+      <!-- Tarjeta de motivación diaria (se muestra al guardar una jornada) -->
+      <div id="daily-message-card" class="message-card message-warm hidden">
+        <div class="message-title">✨ ¡Excelente jornada hoy!</div>
+        <div id="daily-message-body" class="message-body"></div>
+      </div>
+
+      <div class="timer-section">
+        <button id="btn-timer-toggle" class="timer-btn stopped" type="button">
+          <span class="timer-icon" id="timer-icon">▶</span>
+          <span class="timer-label" id="timer-label">INICIAR<br />PREDICACIÓN</span>
+          <span class="timer-display" id="timer-display">00:00:00</span>
+        </button>
+
+        <div class="timer-status-text">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="timer-status-label">En pausa / Detenido</span>
+        </div>
+
+        <button id="btn-open-manual" class="btn-outline" type="button">
+          + Registrar tiempo manual
+        </button>
+      </div>
+
+      <div class="last-record-card" id="last-record-card">
+        <div>
+          <div class="last-record-title">Último registro</div>
+          <div id="last-record-text" class="last-record-sub">Aún no hay registros este mes</div>
+        </div>
+        <span class="chevron">›</span>
+      </div>
+    </main>
+
+    <!-- VISTA 2: HISTORIAL Y RESUMEN -->
+    <main id="view-history" class="view">
+      <div class="history-month-nav">
+        <button id="btn-prev-month" class="nav-arrow" type="button" aria-label="Mes anterior">‹</button>
+        <h2 id="history-month-title">Diciembre 2026</h2>
+        <button id="btn-next-month" class="nav-arrow" type="button" aria-label="Mes siguiente">›</button>
+      </div>
+
+      <!-- Tarjeta de mensaje emotivo mensual -->
+      <div id="monthly-message-card" class="message-card hidden">
+        <div id="monthly-message-title" class="message-title"></div>
+        <div id="monthly-message-body" class="message-body"></div>
+      </div>
+
+      <!-- Resumen principal del mes -->
+      <div class="summary-card">
+        <div id="summary-total" class="summary-big">0h 00m</div>
+        <div class="summary-label">Total acumulado</div>
+        <div class="summary-stats">
+          <div class="stat-item">
+            <span class="stat-value" id="stat-days">0</span>
+            <span class="stat-label">Días</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value" id="stat-sessions">0</span>
+            <span class="stat-label">Sesiones</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value" id="stat-goal">15h</span>
+            <span class="stat-label">Meta</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista de registros del mes -->
+      <div id="records-list" class="records-list"></div>
+
+      <button id="btn-copy-whatsapp" class="btn-primary btn-whatsapp" type="button">
+        Copiar informe para WhatsApp
+      </button>
+    </main>
+
+    <!-- VISTA 3: AJUSTES -->
+    <main id="view-settings" class="view">
+      <h2 class="section-heading">Ajustes y Respaldo</h2>
+
+      <div class="card-block">
+        <label for="input-monthly-goal" class="field-label">Meta mensual (horas)</label>
+        <input id="input-monthly-goal" type="number" min="1" max="200" step="1" class="input-field" value="15" />
+        <button id="btn-save-goal" class="btn-primary" type="button">Guardar meta</button>
+      </div>
+
+      <div class="card-block">
+        <div class="field-label">Copia de seguridad (JSON)</div>
+        <p class="helper-text">
+          Tus datos se guardan solo en este teléfono. Descarga una copia si cambias de celular o borras el navegador.
+        </p>
+        <div class="btn-group-vertical">
+          <button id="btn-export-json" class="btn-outline" type="button">Exportar respaldo (.json)</button>
+          <label class="btn-outline file-label">
+            Importar respaldo (.json)
+            <input id="input-import-json" type="file" accept="application/json" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div class="card-block">
+        <div class="field-label">Zona de peligro</div>
+        <button id="btn-clear-all" class="btn-danger-outline" type="button">Borrar todos los registros</button>
+      </div>
+    </main>
+
+    <!-- MODAL: REGISTRO MANUAL -->
+    <div id="manual-modal" class="modal-overlay hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Agregar Tiempo Manual</h3>
+          <button id="btn-close-manual" class="btn-close" type="button" aria-label="Cerrar">×</button>
+        </div>
+
+        <form id="manual-form">
+          <div class="form-group">
+            <label for="manual-date" class="field-label">Fecha</label>
+            <input id="manual-date" type="date" class="input-field" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="manual-start" class="field-label">Hora Inicio</label>
+              <input id="manual-start" type="time" class="input-field" required />
+            </div>
+            <div class="form-group">
+              <label for="manual-end" class="field-label">Hora Fin</label>
+              <input id="manual-end" type="time" class="input-field" required />
+            </div>
+          </div>
+
+          <div class="duration-preview" id="manual-duration-preview">Duración: --</div>
+
+          <div class="form-group">
+            <label for="manual-note" class="field-label">Notas / Publicaciones (opcional)</label>
+            <textarea id="manual-note" rows="3" class="input-field" placeholder="Ej. Predicación pública en el parque, 2 revistas"></textarea>
+          </div>
+
+          <button type="submit" class="btn-primary">Guardar Registro</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- TOAST DE NOTIFICACIÓN -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-target="view-timer" type="button">
+        <span class="nav-icon">⏱</span>
+        <span>Cronómetro</span>
+      </button>
+      <button class="nav-btn" data-target="view-history" type="button">
+        <span class="nav-icon">📋</span>
+        <span>Historial</span>
+      </button>
+      <button class="nav-btn" data-target="view-settings" type="button">
+        <span class="nav-icon">⚙️</span>
+        <span>Ajustes</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
