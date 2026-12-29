@@ -1,10 +1,12 @@
-const CACHE_NAME = 'predicacion-v1';
+const CACHE_NAME = 'predicacion-v3';
 const ASSETS = [
   './',
   './index.html',
   './css/styles.css',
   './js/app.js',
-  './manifest.json'
+  './manifest.json',
+  './assets/icon-192.png',
+  './assets/icon-512.png'
 ];
 
 // Instalar y guardar archivos en caché
