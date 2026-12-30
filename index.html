@@ -77,9 +77,9 @@
         <form id="revisit-form" style="display: flex; flex-direction: column; gap: 10px;">
           <input id="revisit-name-input" type="text" class="input-field" placeholder="Nombre (Ej. Amada)" required />
           <input id="revisit-place-input" type="text" class="input-field" placeholder="Lugar (Ej. Yuquín)" />
-          <div>
-            <label for="revisit-next-date-input" class="field-label" style="font-size: 0.82rem;">Próxima visita (opcional)</label>
-            <input id="revisit-next-date-input" type="date" class="input-field" />
+          <div style="width: 100%;">
+            <label for="revisit-next-date-input" class="field-label" style="font-size: 0.82rem;">Próxima visita (fecha y hora)</label>
+            <input id="revisit-next-date-input" type="datetime-local" class="input-field date-time-field" />
           </div>
           <textarea id="revisit-notes-input" rows="2" class="input-field" placeholder="Observaciones (Ej. Hablamos del fin de las enfermedades. Revisitar el lunes)"></textarea>
           <button type="submit" class="btn-primary">+ Guardar revisita</button>
@@ -238,9 +238,9 @@
           <div id="stop-revisit-fields" class="hidden" style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
             <input id="stop-revisit-name" type="text" class="input-field" placeholder="Nombre (Ej. Amada)" />
             <input id="stop-revisit-place" type="text" class="input-field" placeholder="Lugar (Ej. Yuquín)" />
-            <div>
-              <label for="stop-revisit-next-date" class="field-label" style="font-size: 0.8rem;">Próxima visita</label>
-              <input id="stop-revisit-next-date" type="date" class="input-field" />
+            <div style="width: 100%;">
+              <label for="stop-revisit-next-date" class="field-label" style="font-size: 0.8rem;">Próxima visita (fecha y hora)</label>
+              <input id="stop-revisit-next-date" type="datetime-local" class="input-field date-time-field" />
             </div>
             <textarea id="stop-revisit-notes" rows="2" class="input-field" placeholder="Observaciones (Ej. Hablamos de...)"></textarea>
           </div>

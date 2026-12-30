@@ -237,11 +237,25 @@ revisitForm.addEventListener('submit', (e) => {
   showToast('Revisita guardada');
 });
 
+function formatReadableDateTime(isoVal) {
+  if (!isoVal) return '';
+  const [datePart, timePart] = isoVal.split('T');
+  const base = formatReadableDate(datePart);
+  return timePart ? `${base} • ${timePart.slice(0, 5)}` : base;
+}
+
 function downloadRevisitICS(rev) {
   if (!rev.nextDate) return;
-  const dateCompact = rev.nextDate.replace(/-/g, '');
+  const [datePart, timePart] = rev.nextDate.split('T');
+  const dateCompact = datePart.replace(/-/g, '');
   const title = `Revisitar a ${rev.name}${rev.place ? ' (' + rev.place + ')' : ''}`;
   const desc = (rev.notes || 'Recordatorio de revisita').replace(/\n/g, '\\n');
+
+  let dtStartLine = `DTSTART;VALUE=DATE:${dateCompact}`;
+  if (timePart) {
+    const timeCompact = timePart.slice(0, 5).replace(':', '') + '00';
+    dtStartLine = `DTSTART:${dateCompact}T${timeCompact}`;
+  }
 
   const ics = [
     'BEGIN:VCALENDAR',
@@ -249,7 +263,7 @@ function downloadRevisitICS(rev) {
     'PRODID:-//Mi Predicacion//ES',
     'BEGIN:VEVENT',
     `UID:${rev.id}@mipredicacion`,
-    `DTSTART;VALUE=DATE:${dateCompact}`,
+    dtStartLine,
     `SUMMARY:${title}`,
     `DESCRIPTION:${desc}`,
     'BEGIN:VALARM',
@@ -278,16 +292,23 @@ function renderRevisitReminderBanner() {
   tomorrow.setDate(today.getDate() + 1);
   const tomorrowISO = formatDateISO(tomorrow);
 
-  const upcoming = revisits.filter((r) => r.nextDate === todayISO || r.nextDate === tomorrowISO);
+  const upcoming = revisits.filter((r) => {
+    if (!r.nextDate) return false;
+    const onlyDate = r.nextDate.split('T')[0];
+    return onlyDate === todayISO || onlyDate === tomorrowISO;
+  });
+
   if (upcoming.length === 0) {
     revisitReminderBanner.classList.add('hidden');
     return;
   }
 
   revisitReminderText.innerHTML = upcoming.map((r) => {
-    const when = r.nextDate === todayISO ? 'Hoy' : 'Mañana';
+    const [onlyDate, timePart] = r.nextDate.split('T');
+    const when = onlyDate === todayISO ? 'Hoy' : 'Mañana';
+    const hora = timePart ? ` a las ${timePart.slice(0, 5)}` : '';
     const placeTxt = r.place ? ` (${escapeHtml(r.place)})` : '';
-    return `• <strong>${when}:</strong> ${escapeHtml(r.name)}${placeTxt}`;
+    return `• <strong>${when}${hora}:</strong> ${escapeHtml(r.name)}${placeTxt}`;
   }).join('<br />');
   revisitReminderBanner.classList.remove('hidden');
 }
@@ -306,7 +327,7 @@ function renderRevisits() {
         <div>
           <div class="record-date">${escapeHtml(rev.name)} ${rev.place ? `• <span style="color: var(--primary); font-weight: 600;">${escapeHtml(rev.place)}</span>` : ''}</div>
           <div class="record-time">Anotada el ${formatReadableDate(rev.date)}</div>
-          ${rev.nextDate ? `<div class="study-tag">Próxima visita: ${formatReadableDate(rev.nextDate)}</div>` : ''}
+          ${rev.nextDate ? `<div class="study-tag">Próxima visita: ${formatReadableDateTime(rev.nextDate)}</div>` : ''}
           ${rev.notes ? `<div class="record-note">${escapeHtml(rev.notes)}</div>` : ''}
         </div>
         <button class="btn-icon-action btn-delete-revisit" data-id="${rev.id}" type="button" aria-label="Eliminar">🗑</button>
