@@ -37,6 +37,8 @@ const statusDot = document.getElementById('status-dot');
 const timerStatusLabel = document.getElementById('timer-status-label');
 const timerMonthLabel = document.getElementById('timer-month-label');
 const timerMonthTotal = document.getElementById('timer-month-total');
+const revisitReminderBanner = document.getElementById('revisit-reminder-banner');
+const revisitReminderText = document.getElementById('revisit-reminder-text');
 const dailyMessageCard = document.getElementById('daily-message-card');
 const dailyMessageBody = document.getElementById('daily-message-body');
 const lastRecordCard = document.getElementById('last-record-card');
@@ -45,6 +47,7 @@ const lastRecordText = document.getElementById('last-record-text');
 const revisitForm = document.getElementById('revisit-form');
 const revisitNameInput = document.getElementById('revisit-name-input');
 const revisitPlaceInput = document.getElementById('revisit-place-input');
+const revisitNextDateInput = document.getElementById('revisit-next-date-input');
 const revisitNotesInput = document.getElementById('revisit-notes-input');
 const revisitsList = document.getElementById('revisits-list');
 
@@ -68,6 +71,12 @@ const welcomeNameInput = document.getElementById('welcome-name-input');
 
 const stopConfirmModal = document.getElementById('stop-confirm-modal');
 const stopConfirmText = document.getElementById('stop-confirm-text');
+const stopRevisitCheck = document.getElementById('stop-revisit-check');
+const stopRevisitFields = document.getElementById('stop-revisit-fields');
+const stopRevisitName = document.getElementById('stop-revisit-name');
+const stopRevisitPlace = document.getElementById('stop-revisit-place');
+const stopRevisitNextDate = document.getElementById('stop-revisit-next-date');
+const stopRevisitNotes = document.getElementById('stop-revisit-notes');
 
 const manualModal = document.getElementById('manual-modal');
 const manualModalTitle = document.getElementById('manual-modal-title');
@@ -200,6 +209,11 @@ function switchView(viewId) {
   renderAll();
 }
 
+// ---- Casilla desplegable de revisita en modal ----
+stopRevisitCheck.addEventListener('change', () => {
+  stopRevisitFields.classList.toggle('hidden', !stopRevisitCheck.checked);
+});
+
 // ---- Revisitas ----
 revisitForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -211,32 +225,93 @@ revisitForm.addEventListener('submit', (e) => {
     date: formatDateISO(new Date()),
     name,
     place: revisitPlaceInput.value.trim(),
+    nextDate: revisitNextDateInput.value || '',
     notes: revisitNotesInput.value.trim()
   });
   saveJSON(REVISITS_KEY, revisits);
   revisitNameInput.value = '';
   revisitPlaceInput.value = '';
+  revisitNextDateInput.value = '';
   revisitNotesInput.value = '';
-  renderRevisits();
+  renderAll();
   showToast('Revisita guardada');
 });
 
+function downloadRevisitICS(rev) {
+  if (!rev.nextDate) return;
+  const dateCompact = rev.nextDate.replace(/-/g, '');
+  const title = `Revisitar a ${rev.name}${rev.place ? ' (' + rev.place + ')' : ''}`;
+  const desc = (rev.notes || 'Recordatorio de revisita').replace(/\n/g, '\\n');
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Mi Predicacion//ES',
+    'BEGIN:VEVENT',
+    `UID:${rev.id}@mipredicacion`,
+    `DTSTART;VALUE=DATE:${dateCompact}`,
+    `SUMMARY:${title}`,
+    `DESCRIPTION:${desc}`,
+    'BEGIN:VALARM',
+    'TRIGGER:-P1D',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:Mañana toca ${title}`,
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `revisita-${rev.name.toLowerCase().replace(/\s+/g, '-')}.ics`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Abriendo calendario...');
+}
+
+function renderRevisitReminderBanner() {
+  const today = new Date();
+  const todayISO = formatDateISO(today);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  const tomorrowISO = formatDateISO(tomorrow);
+
+  const upcoming = revisits.filter((r) => r.nextDate === todayISO || r.nextDate === tomorrowISO);
+  if (upcoming.length === 0) {
+    revisitReminderBanner.classList.add('hidden');
+    return;
+  }
+
+  revisitReminderText.innerHTML = upcoming.map((r) => {
+    const when = r.nextDate === todayISO ? 'Hoy' : 'Mañana';
+    const placeTxt = r.place ? ` (${escapeHtml(r.place)})` : '';
+    return `• <strong>${when}:</strong> ${escapeHtml(r.name)}${placeTxt}`;
+  }).join('<br />');
+  revisitReminderBanner.classList.remove('hidden');
+}
+
 function renderRevisits() {
+  renderRevisitReminderBanner();
+
   if (revisits.length === 0) {
     revisitsList.innerHTML = '<div class="empty-state">Aún no tienes revisitas anotadas.</div>';
     return;
   }
 
   revisitsList.innerHTML = revisits.map((rev) => `
-    <div class="record-item">
-      <div>
-        <div class="record-date">${escapeHtml(rev.name)} ${rev.place ? `• <span style="color: var(--primary); font-weight: 600;">${escapeHtml(rev.place)}</span>` : ''}</div>
-        <div class="record-time">Anotada el ${formatReadableDate(rev.date)}</div>
-        ${rev.notes ? `<div class="record-note">${escapeHtml(rev.notes)}</div>` : ''}
-      </div>
-      <div class="record-actions">
+    <div class="record-item" style="flex-direction: column; align-items: stretch;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+        <div>
+          <div class="record-date">${escapeHtml(rev.name)} ${rev.place ? `• <span style="color: var(--primary); font-weight: 600;">${escapeHtml(rev.place)}</span>` : ''}</div>
+          <div class="record-time">Anotada el ${formatReadableDate(rev.date)}</div>
+          ${rev.nextDate ? `<div class="study-tag">Próxima visita: ${formatReadableDate(rev.nextDate)}</div>` : ''}
+          ${rev.notes ? `<div class="record-note">${escapeHtml(rev.notes)}</div>` : ''}
+        </div>
         <button class="btn-icon-action btn-delete-revisit" data-id="${rev.id}" type="button" aria-label="Eliminar">🗑</button>
       </div>
+      ${rev.nextDate ? `<button class="btn-outline btn-calendar-ics" data-id="${rev.id}" type="button" style="margin-top: 8px; padding: 8px 12px; font-size: 0.84rem;">📅 Recordar 1 día antes en Calendario</button>` : ''}
     </div>
   `).join('');
 
@@ -248,6 +323,13 @@ function renderRevisits() {
         renderRevisits();
         showToast('Revisita eliminada');
       }
+    });
+  });
+
+  revisitsList.querySelectorAll('.btn-calendar-ics').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const rev = revisits.find((r) => r.id === btn.dataset.id);
+      if (rev) downloadRevisitICS(rev);
     });
   });
 }
@@ -271,6 +353,12 @@ btnTimerToggle.addEventListener('click', () => {
   } else {
     const durationMin = Math.max(1, Math.round((Date.now() - activeStart) / 60000));
     stopConfirmText.textContent = `Iniciaste a las ${formatTimeHM(new Date(activeStart))} (${formatDuration(durationMin)}). ¿Qué deseas hacer?`;
+    stopRevisitCheck.checked = false;
+    stopRevisitFields.classList.add('hidden');
+    stopRevisitName.value = '';
+    stopRevisitPlace.value = '';
+    stopRevisitNextDate.value = '';
+    stopRevisitNotes.value = '';
     stopConfirmModal.classList.remove('hidden');
   }
 });
@@ -296,6 +384,18 @@ document.getElementById('btn-confirm-stop').addEventListener('click', () => {
   });
   saveJSON(STORAGE_KEY, records);
 
+  if (stopRevisitCheck.checked && stopRevisitName.value.trim()) {
+    revisits.unshift({
+      id: 'rev_' + Date.now(),
+      date: formatDateISO(startObj),
+      name: stopRevisitName.value.trim(),
+      place: stopRevisitPlace.value.trim(),
+      nextDate: stopRevisitNextDate.value || '',
+      notes: stopRevisitNotes.value.trim()
+    });
+    saveJSON(REVISITS_KEY, revisits);
+  }
+
   activeStart = null;
   saveActiveStart(null);
   stopConfirmModal.classList.add('hidden');
@@ -303,7 +403,10 @@ document.getElementById('btn-confirm-stop').addEventListener('click', () => {
   renderAll();
 
   const namePrefix = userName ? `${userName}, ` : '';
-  dailyMessageBody.textContent = `${namePrefix}tiempo guardado: ${formatDuration(durationMin)}. ¡Cada minuto cuenta!`;
+  const extra = (stopRevisitCheck.checked && stopRevisitName.value.trim())
+    ? ` y revisita a ${stopRevisitName.value.trim()} guardada`
+    : '';
+  dailyMessageBody.textContent = `${namePrefix}tiempo guardado: ${formatDuration(durationMin)}${extra}. ¡Cada minuto cuenta!`;
   dailyMessageCard.classList.remove('hidden');
   showToast('Jornada guardada');
 });

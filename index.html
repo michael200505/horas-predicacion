@@ -28,6 +28,12 @@
         <span id="timer-month-total" class="month-sub">Total este mes: 0h 00m</span>
       </div>
 
+      <!-- Banner de recordatorio para revisitas de hoy o mañana -->
+      <div id="revisit-reminder-banner" class="message-card message-warm hidden" style="text-align: left;">
+        <div class="message-title">🔔 Revisita próxima</div>
+        <div id="revisit-reminder-text" class="message-body"></div>
+      </div>
+
       <!-- Tarjeta de motivación diaria -->
       <div id="daily-message-card" class="message-card message-warm hidden">
         <div class="message-title">✨ ¡Excelente jornada hoy!</div>
@@ -71,6 +77,10 @@
         <form id="revisit-form" style="display: flex; flex-direction: column; gap: 10px;">
           <input id="revisit-name-input" type="text" class="input-field" placeholder="Nombre (Ej. Amada)" required />
           <input id="revisit-place-input" type="text" class="input-field" placeholder="Lugar (Ej. Yuquín)" />
+          <div>
+            <label for="revisit-next-date-input" class="field-label" style="font-size: 0.82rem;">Próxima visita (opcional)</label>
+            <input id="revisit-next-date-input" type="date" class="input-field" />
+          </div>
           <textarea id="revisit-notes-input" rows="2" class="input-field" placeholder="Observaciones (Ej. Hablamos del fin de las enfermedades. Revisitar el lunes)"></textarea>
           <button type="submit" class="btn-primary">+ Guardar revisita</button>
         </form>
@@ -218,6 +228,24 @@
         <p id="stop-confirm-text" class="helper-text text-center" style="margin-bottom: 16px;">
           Llevas 0h 00m en curso.
         </p>
+
+        <!-- Casilla rápida de revisita -->
+        <div class="study-check-box" style="text-align: left; margin-bottom: 14px;">
+          <label class="checkbox-label">
+            <input type="checkbox" id="stop-revisit-check" />
+            <span>¿Conseguiste una revisita hoy?</span>
+          </label>
+          <div id="stop-revisit-fields" class="hidden" style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+            <input id="stop-revisit-name" type="text" class="input-field" placeholder="Nombre (Ej. Amada)" />
+            <input id="stop-revisit-place" type="text" class="input-field" placeholder="Lugar (Ej. Yuquín)" />
+            <div>
+              <label for="stop-revisit-next-date" class="field-label" style="font-size: 0.8rem;">Próxima visita</label>
+              <input id="stop-revisit-next-date" type="date" class="input-field" />
+            </div>
+            <textarea id="stop-revisit-notes" rows="2" class="input-field" placeholder="Observaciones (Ej. Hablamos de...)"></textarea>
+          </div>
+        </div>
+
         <div class="btn-group-vertical">
           <button id="btn-continue-timer" class="btn-primary" type="button">Seguir predicando</button>
           <button id="btn-confirm-stop" class="btn-outline" type="button">Guardar y terminar</button>
