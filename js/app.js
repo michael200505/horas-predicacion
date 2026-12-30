@@ -55,7 +55,6 @@ const revisitsList = document.getElementById('revisits-list');
 const historyMonthTitle = document.getElementById('history-month-title');
 const summaryTotal = document.getElementById('summary-total');
 const statDays = document.getElementById('stat-days');
-const statSessions = document.getElementById('stat-sessions');
 const statGoal = document.getElementById('stat-goal');
 const studiesMonthLabel = document.getElementById('studies-month-label');
 const selectStudiesCount = document.getElementById('select-studies-count');
@@ -371,12 +370,12 @@ function renderRevisits() {
   });
 }
 
-// ---- Cursos bíblicos (selector 0 - 15 por mes) ----
+// ---- Estudios bíblicos (selector 0 - 15 por mes) ----
 selectStudiesCount.addEventListener('change', () => {
   const key = getMonthKey(selectedYear, selectedMonth);
   studiesByMonth[key] = Number(selectStudiesCount.value) || 0;
   saveJSON(STUDIES_COUNT_KEY, studiesByMonth);
-  showToast('Cursos bíblicos actualizados');
+  showToast('Estudios bíblicos actualizados');
 });
 
 // ---- Cronómetro con confirmación anti-error ----
@@ -662,7 +661,6 @@ function renderHistory() {
 
   summaryTotal.textContent = formatDuration(totalMin);
   statDays.textContent = uniqueDays;
-  statSessions.textContent = monthRecords.length;
   statGoal.textContent = `${monthlyGoalHours}h`;
 
   studiesMonthLabel.textContent = MONTHS_ES[selectedMonth];
@@ -750,11 +748,11 @@ function renderMonthlyMessage(year, month, currentMin, uniqueDays) {
   }
 }
 
-// ---- Generador de Imagen en Cuadro (<canvas>) y Compartir ----
-function generateReportCanvas(monthRecords, totalMin, uniqueDays, studiesCount, theo) {
+// ---- Generador de Imagen SOLO con Nombre, Mes, Horas y Estudios Bíblicos ----
+function generateReportCanvas(totalMin, studiesCount) {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
-  canvas.height = 1350;
+  canvas.height = 1080;
   const ctx = canvas.getContext('2d');
 
   ctx.fillStyle = '#f4f7f8';
@@ -762,68 +760,50 @@ function generateReportCanvas(monthRecords, totalMin, uniqueDays, studiesCount, 
 
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.roundRect(70, 80, 940, 1190, 40);
+  ctx.roundRect(70, 70, 940, 940, 40);
   ctx.fill();
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#1f4e5a';
-  ctx.font = 'bold 54px system-ui, -apple-system, sans-serif';
-  ctx.fillText('INFORME DE PREDICACIÓN', 540, 210);
+  ctx.font = 'bold 52px system-ui, -apple-system, sans-serif';
+  ctx.fillText('INFORME DE PREDICACIÓN', 540, 195);
 
   ctx.fillStyle = '#536b72';
   ctx.font = '40px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`${MONTHS_ES[selectedMonth]} ${selectedYear}`, 540, 275);
+  ctx.fillText(`${MONTHS_ES[selectedMonth]} ${selectedYear}`, 540, 260);
 
   ctx.fillStyle = '#e6f2f5';
   ctx.beginPath();
-  ctx.roundRect(220, 320, 640, 74, 37);
+  ctx.roundRect(190, 315, 700, 82, 41);
   ctx.fill();
   ctx.fillStyle = '#2c7a8c';
-  ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
+  ctx.font = 'bold 36px system-ui, -apple-system, sans-serif';
   ctx.fillText(`Publicador: ${userName || 'Sin nombre'}`, 540, 369);
 
-  ctx.fillStyle = '#1b3d46';
-  ctx.font = 'bold 124px system-ui, -apple-system, sans-serif';
-  ctx.fillText(formatDuration(totalMin), 540, 540);
-  ctx.fillStyle = '#536b72';
-  ctx.font = '32px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Horas totales predicadas', 540, 595);
-
-  const drawStatBox = (x, y, value, label) => {
+  // Dos cajas limpias: Horas y Estudios bíblicos
+  const drawStatBox = (x, y, w, h, value, label) => {
     ctx.fillStyle = '#f8fbfc';
     ctx.strokeStyle = '#d7e3e6';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(x, y, 390, 175, 24);
+    ctx.roundRect(x, y, w, h, 28);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#2c7a8c';
-    ctx.font = 'bold 64px system-ui, -apple-system, sans-serif';
-    ctx.fillText(String(value), x + 195, y + 88);
+    ctx.fillStyle = '#1b3d46';
+    ctx.font = 'bold 92px system-ui, -apple-system, sans-serif';
+    ctx.fillText(String(value), x + w / 2, y + h / 2 + 12);
     ctx.fillStyle = '#536b72';
-    ctx.font = '28px system-ui, -apple-system, sans-serif';
-    ctx.fillText(label, x + 195, y + 138);
+    ctx.font = '32px system-ui, -apple-system, sans-serif';
+    ctx.fillText(label, x + w / 2, y + h / 2 + 72);
   };
 
-  drawStatBox(125, 650, studiesCount, 'Cursos bíblicos');
-  drawStatBox(565, 650, uniqueDays, 'Días predicados');
-  drawStatBox(125, 855, monthRecords.length, 'Sesiones');
-  drawStatBox(565, 855, `${monthlyGoalHours}h`, 'Meta mensual');
-
-  ctx.fillStyle = '#e6f2f5';
-  ctx.beginPath();
-  ctx.roundRect(125, 1070, 830, 100, 22);
-  ctx.fill();
-  ctx.fillStyle = '#1f4e5a';
-  ctx.font = 'bold 30px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`Año teocrático (Sep ${theo.startYear} - Ago ${theo.endYear})`, 540, 1112);
-  ctx.font = '28px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`${formatDuration(theo.totalMin)} acumulados`, 540, 1152);
+  drawStatBox(140, 460, 800, 210, formatDuration(totalMin), 'Horas realizadas');
+  drawStatBox(140, 705, 800, 200, studiesCount, 'Estudios bíblicos');
 
   ctx.fillStyle = '#7c9096';
   ctx.font = '26px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Mi Predicación', 540, 1225);
+  ctx.fillText('Mi Predicación', 540, 965);
 
   return canvas;
 }
@@ -831,13 +811,11 @@ function generateReportCanvas(monthRecords, totalMin, uniqueDays, studiesCount, 
 document.getElementById('btn-share-report').addEventListener('click', () => {
   const monthRecords = getRecordsForMonth(selectedYear, selectedMonth);
   const totalMin = getTotalMinutes(monthRecords);
-  const uniqueDays = new Set(monthRecords.map((r) => r.date)).size;
   const mKey = getMonthKey(selectedYear, selectedMonth);
   const studiesCount = Number(studiesByMonth[mKey]) || 0;
-  const theo = getTheocraticTotalMinutes(selectedYear, selectedMonth);
 
-  const canvas = generateReportCanvas(monthRecords, totalMin, uniqueDays, studiesCount, theo);
-  const caption = `Buenas tardes, adjunto mi *informe de predicación* correspondiente a *${MONTHS_ES[selectedMonth]} ${selectedYear}*.\n\n• *Participación:* Sí\n• *Horas:* ${formatDuration(totalMin)}\n• *Cursos bíblicos:* ${studiesCount}\n\n¡Saludos!`;
+  const canvas = generateReportCanvas(totalMin, studiesCount);
+  const caption = `Buenas tardes, envío mi *informe de predicación* de *${MONTHS_ES[selectedMonth]} ${selectedYear}*.\n\n• *Publicador:* ${userName || 'Sin nombre'}\n• *Horas:* ${formatDuration(totalMin)}\n• *Estudios bíblicos:* ${studiesCount}\n\n¡Saludos!`;
 
   canvas.toBlob(async (blob) => {
     const fileName = `informe-${MONTHS_ES[selectedMonth].toLowerCase()}-${selectedYear}.png`;
@@ -859,28 +837,18 @@ document.getElementById('btn-share-report').addEventListener('click', () => {
   }, 'image/png');
 });
 
-// ---- Copiar solo texto profesional para WhatsApp ----
+// ---- Copiar solo texto limpio para el secretario ----
 document.getElementById('btn-copy-whatsapp').addEventListener('click', () => {
   const monthRecords = getRecordsForMonth(selectedYear, selectedMonth);
   const totalMin = getTotalMinutes(monthRecords);
-  const uniqueDays = new Set(monthRecords.map((r) => r.date)).size;
   const mKey = getMonthKey(selectedYear, selectedMonth);
   const studiesCount = Number(studiesByMonth[mKey]) || 0;
-  const theo = getTheocraticTotalMinutes(selectedYear, selectedMonth);
 
   const text = `*INFORME DE PREDICACIÓN*\n` +
     `*Mes:* ${MONTHS_ES[selectedMonth]} ${selectedYear}\n` +
-    `*Publicador:* ${userName || 'Sin nombre'}\n\n` +
-    `────────────────────\n` +
-    `*Participación:* Sí\n` +
+    `*Publicador:* ${userName || 'Sin nombre'}\n` +
     `*Horas:* ${formatDuration(totalMin)}\n` +
-    `*Cursos bíblicos:* ${studiesCount}\n` +
-    `────────────────────\n\n` +
-    `*Detalle adicional:*\n` +
-    `• Días predicados: ${uniqueDays}\n` +
-    `• Sesiones registradas: ${monthRecords.length}\n` +
-    `• Acumulado año teocrático: ${formatDuration(theo.totalMin)}\n\n` +
-    `Quedo atento a cualquier confirmación. ¡Saludos!`;
+    `*Estudios bíblicos:* ${studiesCount}`;
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(() => {

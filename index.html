@@ -109,30 +109,26 @@
         <div id="monthly-message-body" class="message-body"></div>
       </div>
 
-      <!-- Resumen principal del mes -->
+      <!-- Resumen principal del mes (solo uso personal: Días y Meta) -->
       <div class="summary-card">
         <div id="summary-total" class="summary-big">0h 00m</div>
         <div class="summary-label">Total acumulado</div>
         <div class="summary-stats">
           <div class="stat-item">
             <span class="stat-value" id="stat-days">0</span>
-            <span class="stat-label">Días</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-value" id="stat-sessions">0</span>
-            <span class="stat-label">Sesiones</span>
+            <span class="stat-label">Días predicados</span>
           </div>
           <div class="stat-item">
             <span class="stat-value" id="stat-goal">15h</span>
-            <span class="stat-label">Meta</span>
+            <span class="stat-label">Meta mensual</span>
           </div>
         </div>
       </div>
 
-      <!-- Cantidad de cursos bíblicos dirigidos (selector directo 0 - 15) -->
+      <!-- Cantidad de estudios bíblicos (selector directo 0 - 15) -->
       <div class="card-block" style="flex-direction: row; justify-content: space-between; align-items: center; padding: 12px 16px;">
         <div>
-          <div class="field-label">Cursos bíblicos dirigidos</div>
+          <div class="field-label">Estudios bíblicos</div>
           <div class="helper-text">En <span id="studies-month-label">este mes</span></div>
         </div>
         <select id="select-studies-count" class="input-field" style="width: 78px; text-align: center; font-weight: 700; font-size: 1.05rem;">
@@ -155,7 +151,7 @@
         </select>
       </div>
 
-      <!-- Año Teocrático (Sep - Ago) -->
+      <!-- Año Teocrático (Sep - Ago) - solo uso personal -->
       <div class="card-block" style="padding: 12px 16px; text-align: center;">
         <div class="helper-text">Año teocrático (<span id="theocratic-range">Sep 2026 - Ago 2027</span>)</div>
         <div id="theocratic-total" style="font-size: 1.15rem; font-weight: 700; color: var(--primary-dark);">0h 00m acumulados</div>
@@ -164,7 +160,7 @@
       <!-- Lista de registros del mes -->
       <div id="records-list" class="records-list"></div>
 
-      <!-- Botones de reporte -->
+      <!-- Botones de reporte para el secretario -->
       <div class="btn-group-vertical" style="margin-top: 12px;">
         <button id="btn-share-report" class="btn-primary btn-whatsapp" type="button">
           Compartir informe en imagen
