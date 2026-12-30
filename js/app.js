@@ -48,6 +48,7 @@ const revisitForm = document.getElementById('revisit-form');
 const revisitNameInput = document.getElementById('revisit-name-input');
 const revisitPlaceInput = document.getElementById('revisit-place-input');
 const revisitNextDateInput = document.getElementById('revisit-next-date-input');
+const revisitNextTimeInput = document.getElementById('revisit-next-time-input');
 const revisitNotesInput = document.getElementById('revisit-notes-input');
 const revisitsList = document.getElementById('revisits-list');
 
@@ -76,6 +77,7 @@ const stopRevisitFields = document.getElementById('stop-revisit-fields');
 const stopRevisitName = document.getElementById('stop-revisit-name');
 const stopRevisitPlace = document.getElementById('stop-revisit-place');
 const stopRevisitNextDate = document.getElementById('stop-revisit-next-date');
+const stopRevisitNextTime = document.getElementById('stop-revisit-next-time');
 const stopRevisitNotes = document.getElementById('stop-revisit-notes');
 
 const manualModal = document.getElementById('manual-modal');
@@ -211,7 +213,14 @@ function switchView(viewId) {
 
 // ---- Casilla desplegable de revisita en modal ----
 stopRevisitCheck.addEventListener('change', () => {
-  stopRevisitFields.classList.toggle('hidden', !stopRevisitCheck.checked);
+  const show = stopRevisitCheck.checked;
+  stopRevisitFields.classList.toggle('hidden', !show);
+  if (show && !stopRevisitNextDate.value) {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    stopRevisitNextDate.value = formatDateISO(tomorrow);
+    stopRevisitNextTime.value = '10:00';
+  }
 });
 
 // ---- Revisitas ----
@@ -220,18 +229,25 @@ revisitForm.addEventListener('submit', (e) => {
   const name = revisitNameInput.value.trim();
   if (!name) return;
 
+  const nextDateVal = revisitNextDateInput.value
+    ? (revisitNextTimeInput.value
+        ? `${revisitNextDateInput.value}T${revisitNextTimeInput.value}`
+        : revisitNextDateInput.value)
+    : '';
+
   revisits.unshift({
     id: 'rev_' + Date.now(),
     date: formatDateISO(new Date()),
     name,
     place: revisitPlaceInput.value.trim(),
-    nextDate: revisitNextDateInput.value || '',
+    nextDate: nextDateVal,
     notes: revisitNotesInput.value.trim()
   });
   saveJSON(REVISITS_KEY, revisits);
   revisitNameInput.value = '';
   revisitPlaceInput.value = '';
   revisitNextDateInput.value = '';
+  revisitNextTimeInput.value = '';
   revisitNotesInput.value = '';
   renderAll();
   showToast('Revisita guardada');
@@ -379,6 +395,7 @@ btnTimerToggle.addEventListener('click', () => {
     stopRevisitName.value = '';
     stopRevisitPlace.value = '';
     stopRevisitNextDate.value = '';
+    stopRevisitNextTime.value = '';
     stopRevisitNotes.value = '';
     stopConfirmModal.classList.remove('hidden');
   }
@@ -406,12 +423,18 @@ document.getElementById('btn-confirm-stop').addEventListener('click', () => {
   saveJSON(STORAGE_KEY, records);
 
   if (stopRevisitCheck.checked && stopRevisitName.value.trim()) {
+    const nextDateVal = stopRevisitNextDate.value
+      ? (stopRevisitNextTime.value
+          ? `${stopRevisitNextDate.value}T${stopRevisitNextTime.value}`
+          : stopRevisitNextDate.value)
+      : '';
+
     revisits.unshift({
       id: 'rev_' + Date.now(),
       date: formatDateISO(startObj),
       name: stopRevisitName.value.trim(),
       place: stopRevisitPlace.value.trim(),
-      nextDate: stopRevisitNextDate.value || '',
+      nextDate: nextDateVal,
       notes: stopRevisitNotes.value.trim()
     });
     saveJSON(REVISITS_KEY, revisits);

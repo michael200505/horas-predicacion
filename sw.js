@@ -1,4 +1,4 @@
-const CACHE_NAME = 'predicacion-v7';
+const CACHE_NAME = 'predicacion-v8';
 const ASSETS = [
   './',
   './index.html',
