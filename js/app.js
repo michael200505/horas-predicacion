@@ -1,5 +1,6 @@
 const STORAGE_KEY = 'predicacion_records_v1';
-const STUDENTS_KEY = 'predicacion_students_v1';
+const REVISITS_KEY = 'predicacion_revisits_v1';
+const STUDIES_COUNT_KEY = 'predicacion_studies_count_v1';
 const ACTIVE_SESSION_KEY = 'predicacion_active_start_v1';
 const GOAL_KEY = 'predicacion_goal_hours_v1';
 const USER_NAME_KEY = 'predicacion_user_name_v1';
@@ -12,8 +13,9 @@ const MONTHS_ES = [
 const DAYS_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
 // Estado en memoria
-let records = loadRecords();
-let students = loadStudents();
+let records = loadJSON(STORAGE_KEY, []);
+let revisits = loadJSON(REVISITS_KEY, []);
+let studiesByMonth = loadJSON(STUDIES_COUNT_KEY, {});
 let activeStart = loadActiveStart();
 let monthlyGoalHours = loadGoal();
 let userName = localStorage.getItem(USER_NAME_KEY) || '';
@@ -40,18 +42,19 @@ const dailyMessageBody = document.getElementById('daily-message-body');
 const lastRecordCard = document.getElementById('last-record-card');
 const lastRecordText = document.getElementById('last-record-text');
 
-const studentForm = document.getElementById('student-form');
-const studentNameInput = document.getElementById('student-name-input');
-const studentScheduleInput = document.getElementById('student-schedule-input');
-const studentsList = document.getElementById('students-list');
+const revisitForm = document.getElementById('revisit-form');
+const revisitNameInput = document.getElementById('revisit-name-input');
+const revisitPlaceInput = document.getElementById('revisit-place-input');
+const revisitNotesInput = document.getElementById('revisit-notes-input');
+const revisitsList = document.getElementById('revisits-list');
 
 const historyMonthTitle = document.getElementById('history-month-title');
 const summaryTotal = document.getElementById('summary-total');
 const statDays = document.getElementById('stat-days');
 const statSessions = document.getElementById('stat-sessions');
 const statGoal = document.getElementById('stat-goal');
-const statStudiesCount = document.getElementById('stat-studies-count');
-const statStudiesNames = document.getElementById('stat-studies-names');
+const studiesMonthLabel = document.getElementById('studies-month-label');
+const selectStudiesCount = document.getElementById('select-studies-count');
 const theocraticRange = document.getElementById('theocratic-range');
 const theocraticTotal = document.getElementById('theocratic-total');
 const recordsList = document.getElementById('records-list');
@@ -65,8 +68,6 @@ const welcomeNameInput = document.getElementById('welcome-name-input');
 
 const stopConfirmModal = document.getElementById('stop-confirm-modal');
 const stopConfirmText = document.getElementById('stop-confirm-text');
-const stopStudyCheck = document.getElementById('stop-study-check');
-const stopStudySelect = document.getElementById('stop-study-select');
 
 const manualModal = document.getElementById('manual-modal');
 const manualModalTitle = document.getElementById('manual-modal-title');
@@ -75,8 +76,6 @@ const manualForm = document.getElementById('manual-form');
 const manualDate = document.getElementById('manual-date');
 const manualStart = document.getElementById('manual-start');
 const manualEnd = document.getElementById('manual-end');
-const manualStudyCheck = document.getElementById('manual-study-check');
-const manualStudySelect = document.getElementById('manual-study-select');
 const manualNote = document.getElementById('manual-note');
 const manualDurationPreview = document.getElementById('manual-duration-preview');
 
@@ -149,28 +148,16 @@ document.getElementById('btn-save-name-settings').addEventListener('click', () =
 });
 
 // ---- Almacenamiento ----
-function loadRecords() {
+function loadJSON(key, fallback) {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    return JSON.parse(localStorage.getItem(key)) || fallback;
   } catch {
-    return [];
+    return fallback;
   }
 }
 
-function saveRecords() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-}
-
-function loadStudents() {
-  try {
-    return JSON.parse(localStorage.getItem(STUDENTS_KEY)) || [];
-  } catch {
-    return [];
-  }
-}
-
-function saveStudents() {
-  localStorage.setItem(STUDENTS_KEY, JSON.stringify(students));
+function saveJSON(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
 }
 
 function loadActiveStart() {
@@ -191,6 +178,10 @@ function loadGoal() {
   return val > 0 ? val : 15;
 }
 
+function getMonthKey(year, month) {
+  return `${year}-${String(month + 1).padStart(2, '0')}`;
+}
+
 // ---- Navegación ----
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchView(btn.dataset.target));
@@ -209,89 +200,65 @@ function switchView(viewId) {
   renderAll();
 }
 
-// ---- Estudios / Estudiantes ----
-function populateStudentSelect(selectEl, selectedName = '') {
-  selectEl.innerHTML = '';
-  if (students.length === 0) {
-    const opt = document.createElement('option');
-    opt.value = '';
-    opt.textContent = 'Agrega primero un estudiante en Estudios';
-    selectEl.appendChild(opt);
-    return;
-  }
-  students.forEach((s) => {
-    const opt = document.createElement('option');
-    opt.value = s.name;
-    opt.textContent = s.name;
-    if (s.name === selectedName) opt.selected = true;
-    selectEl.appendChild(opt);
-  });
-}
-
-[
-  { chk: stopStudyCheck, sel: stopStudySelect },
-  { chk: manualStudyCheck, sel: manualStudySelect }
-].forEach(({ chk, sel }) => {
-  chk.addEventListener('change', () => {
-    if (chk.checked) {
-      populateStudentSelect(sel);
-      sel.classList.remove('hidden');
-    } else {
-      sel.classList.add('hidden');
-    }
-  });
-});
-
-studentForm.addEventListener('submit', (e) => {
+// ---- Revisitas ----
+revisitForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const name = studentNameInput.value.trim();
+  const name = revisitNameInput.value.trim();
   if (!name) return;
 
-  students.push({
-    id: 'stu_' + Date.now(),
+  revisits.unshift({
+    id: 'rev_' + Date.now(),
+    date: formatDateISO(new Date()),
     name,
-    schedule: studentScheduleInput.value.trim()
+    place: revisitPlaceInput.value.trim(),
+    notes: revisitNotesInput.value.trim()
   });
-  saveStudents();
-  studentNameInput.value = '';
-  studentScheduleInput.value = '';
-  renderStudents();
-  showToast('Estudiante agregado');
+  saveJSON(REVISITS_KEY, revisits);
+  revisitNameInput.value = '';
+  revisitPlaceInput.value = '';
+  revisitNotesInput.value = '';
+  renderRevisits();
+  showToast('Revisita guardada');
 });
 
-function renderStudents() {
-  if (students.length === 0) {
-    studentsList.innerHTML = '<div class="empty-state">Aún no tienes estudiantes registrados.</div>';
+function renderRevisits() {
+  if (revisits.length === 0) {
+    revisitsList.innerHTML = '<div class="empty-state">Aún no tienes revisitas anotadas.</div>';
     return;
   }
 
-  const monthRecs = getRecordsForMonth(selectedYear, selectedMonth);
-
-  studentsList.innerHTML = students.map((student) => {
-    const sessionsCount = monthRecs.filter((r) => r.studyName === student.name).length;
-    return `
-      <div class="student-card">
-        <div class="student-info">
-          <span class="student-name">${escapeHtml(student.name)}</span>
-          <span class="student-meta">${escapeHtml(student.schedule || 'Sin horario definido')}</span>
-          <span class="student-badge">${sessionsCount} sesión(es) en ${MONTHS_ES[selectedMonth]}</span>
-        </div>
-        <button class="btn-icon-action btn-delete-student" data-id="${student.id}" type="button" aria-label="Eliminar">🗑</button>
+  revisitsList.innerHTML = revisits.map((rev) => `
+    <div class="record-item">
+      <div>
+        <div class="record-date">${escapeHtml(rev.name)} ${rev.place ? `• <span style="color: var(--primary); font-weight: 600;">${escapeHtml(rev.place)}</span>` : ''}</div>
+        <div class="record-time">Anotada el ${formatReadableDate(rev.date)}</div>
+        ${rev.notes ? `<div class="record-note">${escapeHtml(rev.notes)}</div>` : ''}
       </div>
-    `;
-  }).join('');
+      <div class="record-actions">
+        <button class="btn-icon-action btn-delete-revisit" data-id="${rev.id}" type="button" aria-label="Eliminar">🗑</button>
+      </div>
+    </div>
+  `).join('');
 
-  studentsList.querySelectorAll('.btn-delete-student').forEach((btn) => {
+  revisitsList.querySelectorAll('.btn-delete-revisit').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (confirm('¿Eliminar este estudiante de la lista?')) {
-        students = students.filter((s) => s.id !== btn.dataset.id);
-        saveStudents();
-        renderStudents();
-        showToast('Estudiante eliminado');
+      if (confirm('¿Eliminar esta revisita?')) {
+        revisits = revisits.filter((r) => r.id !== btn.dataset.id);
+        saveJSON(REVISITS_KEY, revisits);
+        renderRevisits();
+        showToast('Revisita eliminada');
       }
     });
   });
 }
+
+// ---- Cursos bíblicos (selector 0 - 15 por mes) ----
+selectStudiesCount.addEventListener('change', () => {
+  const key = getMonthKey(selectedYear, selectedMonth);
+  studiesByMonth[key] = Number(selectStudiesCount.value) || 0;
+  saveJSON(STUDIES_COUNT_KEY, studiesByMonth);
+  showToast('Cursos bíblicos actualizados');
+});
 
 // ---- Cronómetro con confirmación anti-error ----
 btnTimerToggle.addEventListener('click', () => {
@@ -304,9 +271,6 @@ btnTimerToggle.addEventListener('click', () => {
   } else {
     const durationMin = Math.max(1, Math.round((Date.now() - activeStart) / 60000));
     stopConfirmText.textContent = `Iniciaste a las ${formatTimeHM(new Date(activeStart))} (${formatDuration(durationMin)}). ¿Qué deseas hacer?`;
-    stopStudyCheck.checked = false;
-    stopStudySelect.classList.add('hidden');
-    populateStudentSelect(stopStudySelect);
     stopConfirmModal.classList.remove('hidden');
   }
 });
@@ -321,20 +285,16 @@ document.getElementById('btn-confirm-stop').addEventListener('click', () => {
   const durationMin = Math.max(1, Math.round((endTs - activeStart) / 60000));
   const startObj = new Date(activeStart);
   const endObj = new Date(endTs);
-  const chosenStudy = stopStudyCheck.checked ? stopStudySelect.value : '';
 
-  const newRecord = {
+  records.push({
     id: 'rec_' + Date.now(),
     date: formatDateISO(startObj),
     startTime: formatTimeHM(startObj),
     endTime: formatTimeHM(endObj),
     durationMinutes: durationMin,
-    studyName: chosenStudy,
     note: ''
-  };
-
-  records.push(newRecord);
-  saveRecords();
+  });
+  saveJSON(STORAGE_KEY, records);
 
   activeStart = null;
   saveActiveStart(null);
@@ -343,8 +303,7 @@ document.getElementById('btn-confirm-stop').addEventListener('click', () => {
   renderAll();
 
   const namePrefix = userName ? `${userName}, ` : '';
-  const studyTxt = chosenStudy ? ` (Estudio: ${chosenStudy})` : '';
-  dailyMessageBody.textContent = `${namePrefix}tiempo guardado: ${formatDuration(durationMin)}${studyTxt}. ¡Cada minuto cuenta!`;
+  dailyMessageBody.textContent = `${namePrefix}tiempo guardado: ${formatDuration(durationMin)}. ¡Cada minuto cuenta!`;
   dailyMessageCard.classList.remove('hidden');
   showToast('Jornada guardada');
 });
@@ -401,9 +360,6 @@ document.getElementById('btn-open-manual').addEventListener('click', () => {
   manualStart.value = '08:30';
   manualEnd.value = '10:00';
   manualNote.value = '';
-  manualStudyCheck.checked = false;
-  manualStudySelect.classList.add('hidden');
-  populateStudentSelect(manualStudySelect);
   updateManualDurationPreview();
   manualModal.classList.remove('hidden');
 });
@@ -420,16 +376,6 @@ function openEditModal(recordId) {
   manualStart.value = rec.startTime;
   manualEnd.value = rec.endTime;
   manualNote.value = rec.note || '';
-
-  if (rec.studyName) {
-    manualStudyCheck.checked = true;
-    populateStudentSelect(manualStudySelect, rec.studyName);
-    manualStudySelect.classList.remove('hidden');
-  } else {
-    manualStudyCheck.checked = false;
-    manualStudySelect.classList.add('hidden');
-  }
-
   updateManualDurationPreview();
   manualModal.classList.remove('hidden');
 }
@@ -459,8 +405,6 @@ manualForm.addEventListener('submit', (e) => {
     return;
   }
 
-  const chosenStudy = manualStudyCheck.checked ? manualStudySelect.value : '';
-
   if (editingRecordId) {
     const idx = records.findIndex((r) => r.id === editingRecordId);
     if (idx !== -1) {
@@ -470,7 +414,6 @@ manualForm.addEventListener('submit', (e) => {
         startTime: manualStart.value,
         endTime: manualEnd.value,
         durationMinutes: mins,
-        studyName: chosenStudy,
         note: manualNote.value.trim()
       };
       showToast('Registro actualizado');
@@ -483,7 +426,6 @@ manualForm.addEventListener('submit', (e) => {
       startTime: manualStart.value,
       endTime: manualEnd.value,
       durationMinutes: mins,
-      studyName: chosenStudy,
       note: manualNote.value.trim()
     });
     dailyMessageBody.textContent = `Registro manual guardado: ${formatDuration(mins)}. ¡Cada minuto cuenta!`;
@@ -491,7 +433,7 @@ manualForm.addEventListener('submit', (e) => {
     showToast('Registro guardado');
   }
 
-  saveRecords();
+  saveJSON(STORAGE_KEY, records);
   manualModal.classList.add('hidden');
   renderAll();
 });
@@ -503,7 +445,7 @@ document.getElementById('btn-prev-month').addEventListener('click', () => {
     selectedMonth = 11;
     selectedYear--;
   }
-  renderAll();
+  renderHistory();
 });
 
 document.getElementById('btn-next-month').addEventListener('click', () => {
@@ -512,13 +454,13 @@ document.getElementById('btn-next-month').addEventListener('click', () => {
     selectedMonth = 0;
     selectedYear++;
   }
-  renderAll();
+  renderHistory();
 });
 
 // ---- Renderizado ----
 function renderAll() {
   renderTimerSummary();
-  renderStudents();
+  renderRevisits();
   renderHistory();
 }
 
@@ -533,13 +475,6 @@ function getRecordsForMonth(year, month) {
 
 function getTotalMinutes(list) {
   return list.reduce((sum, r) => sum + (Number(r.durationMinutes) || 0), 0);
-}
-
-function getUniqueStudiesForMonth(monthRecords) {
-  const names = monthRecords
-    .map((r) => (r.studyName || '').trim())
-    .filter(Boolean);
-  return [...new Set(names)];
 }
 
 function getTheocraticTotalMinutes(year, month) {
@@ -574,7 +509,8 @@ function renderHistory() {
   const monthRecords = getRecordsForMonth(selectedYear, selectedMonth);
   const totalMin = getTotalMinutes(monthRecords);
   const uniqueDays = new Set(monthRecords.map((r) => r.date)).size;
-  const uniqueStudies = getUniqueStudiesForMonth(monthRecords);
+  const mKey = getMonthKey(selectedYear, selectedMonth);
+  const studiesCount = Number(studiesByMonth[mKey]) || 0;
   const theo = getTheocraticTotalMinutes(selectedYear, selectedMonth);
 
   summaryTotal.textContent = formatDuration(totalMin);
@@ -582,10 +518,8 @@ function renderHistory() {
   statSessions.textContent = monthRecords.length;
   statGoal.textContent = `${monthlyGoalHours}h`;
 
-  statStudiesCount.textContent = uniqueStudies.length;
-  statStudiesNames.textContent = uniqueStudies.length > 0
-    ? `Personas distintas: ${uniqueStudies.join(', ')}`
-    : 'Ningún estudio registrado este mes';
+  studiesMonthLabel.textContent = MONTHS_ES[selectedMonth];
+  selectStudiesCount.value = String(studiesCount);
 
   theocraticRange.textContent = `Sep ${theo.startYear} - Ago ${theo.endYear}`;
   theocraticTotal.textContent = `${formatDuration(theo.totalMin)} acumulados`;
@@ -602,7 +536,6 @@ function renderHistory() {
       <div>
         <div class="record-date">${formatReadableDate(r.date)}</div>
         <div class="record-time">${r.startTime} - ${r.endTime} • <strong>${formatDuration(r.durationMinutes)}</strong></div>
-        ${r.studyName ? `<div class="study-tag">Estudio: ${escapeHtml(r.studyName)}</div>` : ''}
         ${r.note ? `<div class="record-note">${escapeHtml(r.note)}</div>` : ''}
       </div>
       <div class="record-actions">
@@ -620,7 +553,7 @@ function renderHistory() {
     btn.addEventListener('click', () => {
       if (confirm('¿Eliminar este registro?')) {
         records = records.filter((r) => r.id !== btn.dataset.id);
-        saveRecords();
+        saveJSON(STORAGE_KEY, records);
         renderAll();
         showToast('Registro eliminado');
       }
@@ -671,7 +604,7 @@ function renderMonthlyMessage(year, month, currentMin, uniqueDays) {
 }
 
 // ---- Generador de Imagen en Cuadro (<canvas>) y Compartir ----
-function generateReportCanvas(monthRecords, totalMin, uniqueDays, uniqueStudies, theo) {
+function generateReportCanvas(monthRecords, totalMin, uniqueDays, studiesCount, theo) {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1350;
@@ -726,7 +659,7 @@ function generateReportCanvas(monthRecords, totalMin, uniqueDays, uniqueStudies,
     ctx.fillText(label, x + 195, y + 138);
   };
 
-  drawStatBox(125, 650, uniqueStudies.length, 'Estudios bíblicos');
+  drawStatBox(125, 650, studiesCount, 'Cursos bíblicos');
   drawStatBox(565, 650, uniqueDays, 'Días predicados');
   drawStatBox(125, 855, monthRecords.length, 'Sesiones');
   drawStatBox(565, 855, `${monthlyGoalHours}h`, 'Meta mensual');
@@ -752,11 +685,12 @@ document.getElementById('btn-share-report').addEventListener('click', () => {
   const monthRecords = getRecordsForMonth(selectedYear, selectedMonth);
   const totalMin = getTotalMinutes(monthRecords);
   const uniqueDays = new Set(monthRecords.map((r) => r.date)).size;
-  const uniqueStudies = getUniqueStudiesForMonth(monthRecords);
+  const mKey = getMonthKey(selectedYear, selectedMonth);
+  const studiesCount = Number(studiesByMonth[mKey]) || 0;
   const theo = getTheocraticTotalMinutes(selectedYear, selectedMonth);
 
-  const canvas = generateReportCanvas(monthRecords, totalMin, uniqueDays, uniqueStudies, theo);
-  const caption = `Buenas tardes, adjunto mi *informe de predicación* correspondiente a *${MONTHS_ES[selectedMonth]} ${selectedYear}*.\n\n• *Participación:* Sí\n• *Horas:* ${formatDuration(totalMin)}\n• *Estudios bíblicos:* ${uniqueStudies.length}\n\n¡Saludos!`;
+  const canvas = generateReportCanvas(monthRecords, totalMin, uniqueDays, studiesCount, theo);
+  const caption = `Buenas tardes, adjunto mi *informe de predicación* correspondiente a *${MONTHS_ES[selectedMonth]} ${selectedYear}*.\n\n• *Participación:* Sí\n• *Horas:* ${formatDuration(totalMin)}\n• *Cursos bíblicos:* ${studiesCount}\n\n¡Saludos!`;
 
   canvas.toBlob(async (blob) => {
     const fileName = `informe-${MONTHS_ES[selectedMonth].toLowerCase()}-${selectedYear}.png`;
@@ -783,7 +717,8 @@ document.getElementById('btn-copy-whatsapp').addEventListener('click', () => {
   const monthRecords = getRecordsForMonth(selectedYear, selectedMonth);
   const totalMin = getTotalMinutes(monthRecords);
   const uniqueDays = new Set(monthRecords.map((r) => r.date)).size;
-  const uniqueStudies = getUniqueStudiesForMonth(monthRecords);
+  const mKey = getMonthKey(selectedYear, selectedMonth);
+  const studiesCount = Number(studiesByMonth[mKey]) || 0;
   const theo = getTheocraticTotalMinutes(selectedYear, selectedMonth);
 
   const text = `*INFORME DE PREDICACIÓN*\n` +
@@ -792,7 +727,7 @@ document.getElementById('btn-copy-whatsapp').addEventListener('click', () => {
     `────────────────────\n` +
     `*Participación:* Sí\n` +
     `*Horas:* ${formatDuration(totalMin)}\n` +
-    `*Estudios bíblicos:* ${uniqueStudies.length}\n` +
+    `*Cursos bíblicos:* ${studiesCount}\n` +
     `────────────────────\n\n` +
     `*Detalle adicional:*\n` +
     `• Días predicados: ${uniqueDays}\n` +
@@ -831,7 +766,7 @@ document.getElementById('btn-save-goal').addEventListener('click', () => {
 });
 
 document.getElementById('btn-export-json').addEventListener('click', () => {
-  const data = JSON.stringify({ userName, records, students, monthlyGoalHours }, null, 2);
+  const data = JSON.stringify({ userName, records, revisits, studiesByMonth, monthlyGoalHours }, null, 2);
   const blob = new Blob([data], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -851,10 +786,14 @@ document.getElementById('input-import-json').addEventListener('change', (e) => {
       const parsed = JSON.parse(reader.result);
       if (Array.isArray(parsed.records)) {
         records = parsed.records;
-        saveRecords();
-        if (Array.isArray(parsed.students)) {
-          students = parsed.students;
-          saveStudents();
+        saveJSON(STORAGE_KEY, records);
+        if (Array.isArray(parsed.revisits)) {
+          revisits = parsed.revisits;
+          saveJSON(REVISITS_KEY, revisits);
+        }
+        if (parsed.studiesByMonth && typeof parsed.studiesByMonth === 'object') {
+          studiesByMonth = parsed.studiesByMonth;
+          saveJSON(STUDIES_COUNT_KEY, studiesByMonth);
         }
         if (parsed.userName) {
           userName = parsed.userName;
@@ -883,7 +822,7 @@ document.getElementById('input-import-json').addEventListener('change', (e) => {
 document.getElementById('btn-clear-all').addEventListener('click', () => {
   if (confirm('¿Seguro que deseas borrar TODOS los registros? Esta acción no se puede deshacer.')) {
     records = [];
-    saveRecords();
+    saveJSON(STORAGE_KEY, records);
     activeStart = null;
     saveActiveStart(null);
     updateTimerUI();

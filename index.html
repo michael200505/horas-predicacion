@@ -60,22 +60,23 @@
       </div>
     </main>
 
-    <!-- VISTA 2: ESTUDIOS (ESTUDIANTES) -->
-    <main id="view-studies" class="view">
-      <h2 class="section-heading">Mis Estudiantes</h2>
+    <!-- VISTA 2: REVISITAS -->
+    <main id="view-revisits" class="view">
+      <h2 class="section-heading">Mis Revisitas</h2>
       <p class="helper-text" style="margin-bottom: 12px;">
-        Agrega una sola vez a cada estudiante. Al guardar una jornada, solo márcalo y la app contará personas distintas en el mes.
+        Anota a las personas que encontraste predicando para recordar de qué hablaron y volver a visitarlas.
       </p>
 
       <div class="card-block">
-        <form id="student-form" style="display: flex; flex-direction: column; gap: 10px;">
-          <input id="student-name-input" type="text" class="input-field" placeholder="Nombre del estudiante (Ej. María Gómez)" required />
-          <input id="student-schedule-input" type="text" class="input-field" placeholder="Día y hora habitual (opcional, ej. Martes 16:00)" />
-          <button type="submit" class="btn-primary">+ Agregar estudiante</button>
+        <form id="revisit-form" style="display: flex; flex-direction: column; gap: 10px;">
+          <input id="revisit-name-input" type="text" class="input-field" placeholder="Nombre (Ej. Amada)" required />
+          <input id="revisit-place-input" type="text" class="input-field" placeholder="Lugar (Ej. Yuquín)" />
+          <textarea id="revisit-notes-input" rows="2" class="input-field" placeholder="Observaciones (Ej. Hablamos del fin de las enfermedades. Revisitar el lunes)"></textarea>
+          <button type="submit" class="btn-primary">+ Guardar revisita</button>
         </form>
       </div>
 
-      <div id="students-list" class="records-list"></div>
+      <div id="revisits-list" class="records-list"></div>
     </main>
 
     <!-- VISTA 3: HISTORIAL Y RESUMEN -->
@@ -112,10 +113,30 @@
         </div>
       </div>
 
-      <!-- Estudios bíblicos del mes (únicos) -->
-      <div class="card-block" style="padding: 12px 16px;">
-        <div class="field-label">Estudios bíblicos: <span id="stat-studies-count" style="color: var(--primary-dark);">0</span></div>
-        <div id="stat-studies-names" class="helper-text">Personas distintas registradas este mes</div>
+      <!-- Cantidad de cursos bíblicos dirigidos (selector directo 0 - 15) -->
+      <div class="card-block" style="flex-direction: row; justify-content: space-between; align-items: center; padding: 12px 16px;">
+        <div>
+          <div class="field-label">Cursos bíblicos dirigidos</div>
+          <div class="helper-text">En <span id="studies-month-label">este mes</span></div>
+        </div>
+        <select id="select-studies-count" class="input-field" style="width: 78px; text-align: center; font-weight: 700; font-size: 1.05rem;">
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="8">8</option>
+          <option value="9">9</option>
+          <option value="10">10</option>
+          <option value="11">11</option>
+          <option value="12">12</option>
+          <option value="13">13</option>
+          <option value="14">14</option>
+          <option value="15">15</option>
+        </select>
       </div>
 
       <!-- Año Teocrático (Sep - Ago) -->
@@ -127,8 +148,8 @@
       <!-- Lista de registros del mes -->
       <div id="records-list" class="records-list"></div>
 
-      <!-- Botón para generar y compartir imagen -->
-      <div class="btn-group-vertical" style="margin-top: 10px;">
+      <!-- Botones de reporte -->
+      <div class="btn-group-vertical" style="margin-top: 12px;">
         <button id="btn-share-report" class="btn-primary btn-whatsapp" type="button">
           Compartir informe en imagen
         </button>
@@ -197,16 +218,6 @@
         <p id="stop-confirm-text" class="helper-text text-center" style="margin-bottom: 16px;">
           Llevas 0h 00m en curso.
         </p>
-
-        <!-- Checkbox rápido de estudio bíblico -->
-        <div class="study-check-box" style="text-align: left; margin-bottom: 14px;">
-          <label class="checkbox-label">
-            <input type="checkbox" id="stop-study-check" />
-            <span>¿Hiciste un estudio bíblico hoy?</span>
-          </label>
-          <select id="stop-study-select" class="input-field hidden" style="margin-top: 8px;"></select>
-        </div>
-
         <div class="btn-group-vertical">
           <button id="btn-continue-timer" class="btn-primary" type="button">Seguir predicando</button>
           <button id="btn-confirm-stop" class="btn-outline" type="button">Guardar y terminar</button>
@@ -242,15 +253,6 @@
 
           <div class="duration-preview" id="manual-duration-preview">Duración: --</div>
 
-          <!-- Checkbox de estudio bíblico en registro manual -->
-          <div class="form-group study-check-box">
-            <label class="checkbox-label">
-              <input type="checkbox" id="manual-study-check" />
-              <span>¿Hiciste un estudio bíblico hoy?</span>
-            </label>
-            <select id="manual-study-select" class="input-field hidden" style="margin-top: 8px;"></select>
-          </div>
-
           <div class="form-group">
             <label for="manual-note" class="field-label">Notas / Publicaciones (opcional)</label>
             <textarea id="manual-note" rows="3" class="input-field" placeholder="Ej. Predicación pública en el parque, 2 revistas"></textarea>
@@ -270,9 +272,9 @@
         <span class="nav-icon">⏱</span>
         <span>Cronómetro</span>
       </button>
-      <button class="nav-btn" data-target="view-studies" type="button">
-        <span class="nav-icon">📖</span>
-        <span>Estudios</span>
+      <button class="nav-btn" data-target="view-revisits" type="button">
+        <span class="nav-icon">🏠</span>
+        <span>Revisitas</span>
       </button>
       <button class="nav-btn" data-target="view-history" type="button">
         <span class="nav-icon">📋</span>
